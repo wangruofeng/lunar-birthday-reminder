@@ -38,7 +38,7 @@
 cd coze
 pnpm install
 pnpm dev
-# 浏览器打开 http://localhost:5000（或脚本指定端口）
+# 浏览器打开 http://localhost:3001（可用环境变量 PORT 覆盖）
 ```
 
 **cursor（Vite + React）**
@@ -65,7 +65,7 @@ npm install
 npm run dev
 ```
 
-具体端口以终端输出为准（通常为 `http://localhost:3001`、`http://localhost:5173` 等）。
+默认端口：coze `3001`、cursor `3000`、gemini `3002`、kimi `5173`（以终端实际输出为准）。
 
 ### 构建生产版本
 
@@ -107,7 +107,7 @@ npm run dev
 
 ## 技术栈摘要
 
-- **农历计算**：`solarlunar` 库进行农历公历换算
+- **农历计算**：cursor 使用 `solarlunar`，gemini/kimi 使用 `lunar-javascript` 进行农历公历换算
 - **UI 框架**：React 18、Framer Motion 动画库
 - **构建工具**：Vite（cursor/gemini/kimi）、Next.js（coze）
 - **状态管理**：React Hooks（useState、useEffect、useMemo）
