@@ -2,7 +2,7 @@
 
 基于农历的生日管理与提醒应用，支持多套实现（Next.js / Vite + React），可按需选用或二次开发。
 
-**在线预览**：<https://blog.wangruofeng007.com/lunar-birthday-reminder/>
+**在线预览**：<https://wangruofeng.github.io/lunar-birthday-reminder/>
 
 ## 功能概览
 

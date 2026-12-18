@@ -7,7 +7,7 @@
 站点部署在子路径 `/lunar-birthday-reminder/` 下（如自定义域名或 `https://<user>.github.io/lunar-birthday-reminder/`）：
 
 ```
-https://blog.wangruofeng007.com/lunar-birthday-reminder/
+https://wangruofeng.github.io/lunar-birthday-reminder/
 ├── index.html          # 项目导航页
 ├── cursor/             # Cursor 版本（Vite）
 ├── gemini/             # Gemini 版本（Vite）

@@ -28,6 +28,6 @@ push main 触发 `.github/workflows/deploy.yml`：构建四子项目 → 合并�
 
 ## 当前状态与下一步
 
-- 线上：<https://blog.wangruofeng007.com/lunar-birthday-reminder/>
+- 线上：<https://wangruofeng.github.io/lunar-birthday-reminder/>
 - 近期迭代集中在 cursor 版（InfoTooltip、日历点击弹框、表单校验）
 - 下一步：稳定 cursor 版后考虑将其余版本标记为归档或精简
