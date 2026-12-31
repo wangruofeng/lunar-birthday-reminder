@@ -1,16 +1,14 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { lunarToSolar } from '../utils/date';
+import { lunarBirthdayToNextSolar } from '../utils/date';
 
 export default function BirthdayList({
   birthdays,
+  today,
   onDelete,
   onEdit,
   onJumpToMonth
 }) {
-  // 始终使用真实的当前年份，而不是日历显示的年份
-  const realCurrentYear = new Date().getFullYear();
-
   return (
     <motion.div
       layout
@@ -39,15 +37,11 @@ export default function BirthdayList({
             </motion.div>
           ) : (
             birthdays.map((b) => {
-              // 计算今年（真实当前年份）这个农历生日对应的公历日期
-              const solar = lunarToSolar(
-                realCurrentYear,
-                b.lunarMonth,
-                b.lunarDay
-              );
+              // 与提醒和点击跳转使用同一个最近生日计算。
+              const solar = lunarBirthdayToNextSolar(b, today);
               const solarText = solar
-                ? `${solar.year}-${String(solar.month).padStart(2, '0')}-${String(
-                    solar.day
+                ? `${solar.getFullYear()}-${String(solar.getMonth() + 1).padStart(2, '0')}-${String(
+                    solar.getDate()
                   ).padStart(2, '0')}`
                 : '转换失败';
 
@@ -75,7 +69,7 @@ export default function BirthdayList({
                         农历：{b.lunarMonth} 月 {b.lunarDay} 日
                       </span>
                       <span className="dot">·</span>
-                      <span>今年生日：{solarText}</span>
+                      <span>下次生日：{solarText}</span>
                     </div>
                   </button>
                   <div className="birthday-actions">

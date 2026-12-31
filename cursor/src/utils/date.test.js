@@ -176,6 +176,31 @@ describe('日期工具函数测试', () => {
       expect(result?.getDate()).toBe(29); // 1月29日
     });
 
+    it.each([
+      [new Date(2026, 11, 31), new Date(2027, 0, 8), 8],
+      [new Date(2027, 0, 1), new Date(2027, 0, 8), 7],
+      [new Date(2027, 0, 8, 23, 59), new Date(2027, 0, 8), 0],
+      [new Date(2027, 0, 9), new Date(2027, 11, 28), 353],
+    ])('腊月初一跨公历年时返回最近的生日 %s', (today, expected, diff) => {
+      const result = lunarBirthdayToNextSolar({ lunarMonth: 12, lunarDay: 1 }, today);
+      expect(result).toEqual(expected);
+      expect(daysBetween(today, result)).toBe(diff);
+    });
+
+    it('上一农历年的腊月可跨到公历二月', () => {
+      expect(lunarBirthdayToNextSolar({ lunarMonth: 12, lunarDay: 29 }, new Date(2027, 1, 1)))
+        .toEqual(new Date(2027, 1, 5));
+    });
+
+    it('春节之前的正月生日应取即将到来的农历年', () => {
+      expect(lunarBirthdayToNextSolar({ lunarMonth: 1, lunarDay: 9 }, new Date(2027, 0, 1)))
+        .toEqual(new Date(2027, 1, 14));
+    });
+
+    it('不为不存在的农历三十擅自顺延或替换', () => {
+      expect(lunarBirthdayToNextSolar({ lunarMonth: 3, lunarDay: 30 }, new Date(2027, 3, 1))).toBeNull();
+    });
+
     it('如果今年的生日已过，应该返回明年的生日', () => {
       const today = new Date(2025, 1, 1); // 2025年2月1日（春节1月29日已过）
       const result = lunarBirthdayToNextSolar({ lunarMonth: 1, lunarDay: 1 }, today);

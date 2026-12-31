@@ -3,8 +3,11 @@ import solarlunar from 'solarlunar';
 // 生日数据结构仅存农历月日，按当前 / 指定年份计算对应公历生日
 
 export function lunarBirthdayToNextSolar({ lunarMonth, lunarDay }, fromDate = new Date()) {
-  const year = fromDate.getFullYear();
-  let candidate = lunarToSolar(year, lunarMonth, lunarDay);
+  // 公历年初可能仍属于上一农历年（包括跨至公历二月的腊月）。
+  const lunarDate = solarToLunar(fromDate);
+  if (!lunarDate) return null;
+  const year = lunarDate.lYear;
+  const candidate = lunarToSolar(year, lunarMonth, lunarDay);
 
   if (!candidate) return null;
 

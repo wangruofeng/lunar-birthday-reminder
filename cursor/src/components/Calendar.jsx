@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import CalendarCell from './CalendarCell.jsx';
 import HolidayToggle from './HolidayToggle.jsx';
-import { getMonthMatrix, getHolidayName, startOfDay, lunarToSolar, lunarBirthdayToNextSolar } from '../utils/date.js';
+import { getMonthMatrix, getHolidayName, startOfDay, lunarToSolar, lunarBirthdayToNextSolar, daysBetween } from '../utils/date.js';
 
 const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 const weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
@@ -16,8 +16,8 @@ export default function Calendar({ year, monthIndex, birthdays, showHolidays, on
     const map = new Map();
     let count = 0;
 
-    // 对于农历12月，需要检查两个农历年份（因为会跨年到公历1月）
-    const yearsToCheck = monthIndex === 0 ? [year, year - 1] : [year];
+    // 上一农历年的腊月可能落在公历一月或二月。
+    const yearsToCheck = monthIndex <= 1 ? [year, year - 1] : [year];
 
     // 先收集所有可能的生日
     const allCandidates = []; // { birthday, solarDate, checkYear }
@@ -29,7 +29,7 @@ export default function Calendar({ year, monthIndex, birthdays, showHolidays, on
 
         if (!solar) return;
         // 检查公历日期是否在当前显示的月份
-        if (solar.month - 1 !== monthIndex) return;
+        if (solar.year !== year || solar.month - 1 !== monthIndex) return;
 
         const solarDate = new Date(solar.year, solar.month - 1, solar.day);
         allCandidates.push({ birthday: b, solarDate, checkYear, solar });
@@ -70,7 +70,7 @@ export default function Calendar({ year, monthIndex, birthdays, showHolidays, on
         todayStart
       );
       if (!nextSolar) return;
-      const diff = (nextSolar - todayStart) / (1000 * 60 * 60 * 24);
+      const diff = daysBetween(todayStart, nextSolar);
       if (diff >= 0 && diff <= 7 && nextSolar.getMonth() === monthIndex && nextSolar.getFullYear() === year) {
         upcomingSet.add(nextSolar.getDate());
       }

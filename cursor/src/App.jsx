@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import BirthdayForm from './components/BirthdayForm.jsx';
 import BirthdayList from './components/BirthdayList.jsx';
@@ -16,7 +16,6 @@ const HOLIDAY_KEY = 'birthday-reminder:holidays';
 export default function App() {
   const [birthdays, setBirthdays] = useState([]);
   const [showHolidays, setShowHolidays] = useState(true);
-  const [reminders, setReminders] = useState([]);
   const [scanning, setScanning] = useState(false);
   const [editingBirthday, setEditingBirthday] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,9 +24,37 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedBirthdays, setSelectedBirthdays] = useState([]);
 
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const [today, setToday] = useState(() => startOfDay(new Date()));
+  const scanTimer = useRef(null);
   const [year, setYear] = useState(today.getFullYear());
   const [monthIndex, setMonthIndex] = useState(today.getMonth());
+
+  // 不依赖页面重新打开：跨过本地午夜、回到前台或从缓存恢复时刷新日期。
+  useEffect(() => {
+    let timer;
+    const refreshToday = () => {
+      const now = new Date();
+      const day = startOfDay(now);
+      setToday((prev) => prev.getTime() === day.getTime() ? prev : day);
+      window.clearTimeout(timer);
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = window.setTimeout(refreshToday, Math.max(1, midnight - now));
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshToday();
+    };
+    refreshToday();
+    window.addEventListener('focus', refreshToday);
+    window.addEventListener('pageshow', refreshToday);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refreshToday);
+      window.removeEventListener('pageshow', refreshToday);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearTimeout(scanTimer.current);
+    };
+  }, []);
 
   // 初始化：读取 localStorage
   useEffect(() => {
@@ -127,50 +154,38 @@ export default function App() {
     setMonthIndex(target.getMonth());
   };
 
+  // 由已加载的生日和当前日期直接派生，新增、编辑、删除和跨日均自动更新。
+  const reminders = useMemo(() => birthdays
+    .map((b) => {
+      const next = lunarBirthdayToNextSolar(b, today);
+      if (!next) return null;
+      const diff = daysBetween(today, next);
+      if (diff < 0 || diff > 7) return null;
+
+      const solarDateString = `${next.getFullYear()}-${String(
+        next.getMonth() + 1
+      ).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+
+      return {
+        id: b.id,
+        name: b.name,
+        relation: b.relation,
+        daysDiff: diff,
+        solarDateString
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.daysDiff - b.daysDiff), [birthdays, today]);
+
   const scanReminders = () => {
-    if (!birthdays.length) {
-      setReminders([]);
-      return;
-    }
+    const day = startOfDay(new Date());
+    setToday((prev) => prev.getTime() === day.getTime() ? prev : day);
+    if (!birthdays.length) return;
     setScanning(true);
-    // 动画上给一点延迟，主观体验更自然
-    window.setTimeout(() => {
-      const now = today;
-      const upcoming = birthdays
-        .map((b) => {
-          const next = lunarBirthdayToNextSolar(
-            { lunarMonth: b.lunarMonth, lunarDay: b.lunarDay },
-            now
-          );
-          if (!next) return null;
-          const diff = daysBetween(now, next);
-          if (diff < 0 || diff > 7) return null;
-
-          const solarDateString = `${next.getFullYear()}-${String(
-            next.getMonth() + 1
-          ).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
-
-          return {
-            id: b.id,
-            name: b.name,
-            relation: b.relation,
-            daysDiff: diff,
-            solarDateString
-          };
-        })
-        .filter(Boolean)
-        .sort((a, b) => a.daysDiff - b.daysDiff);
-
-      setReminders(upcoming);
-      setScanning(false);
-    }, 200);
+    // 保留按钮的扫描反馈；计时器只更新动画状态，不持有旧生日或日期。
+    window.clearTimeout(scanTimer.current);
+    scanTimer.current = window.setTimeout(() => setScanning(false), 200);
   };
-
-  // 首次加载自动扫描一次
-  useEffect(() => {
-    scanReminders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const goPrevMonth = () => {
     setMonthIndex((prev) => {
@@ -267,6 +282,7 @@ export default function App() {
           </div>
           <BirthdayList
             birthdays={birthdays}
+            today={today}
             onDelete={handleDeleteBirthday}
             onEdit={handleEditBirthday}
             onJumpToMonth={handleJumpToBirthdayMonth}
